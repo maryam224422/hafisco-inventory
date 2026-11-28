@@ -1,10 +1,12 @@
 const { query, withTransaction } = require('../config/db');
 const { withStockStatus } = require('../utils/stockStatus');
+const { parsePrice, PRODUCT_PRICE_SELECT } = require('../utils/pricing');
 
 const PRODUCT_SELECT = `
   SELECT
     p.id, p.product_name, p.product_code, p.category_id, p.description,
     p.colour, p.size, p.quantity, p.minimum_stock_level, p.created_at, p.updated_at,
+    ${PRODUCT_PRICE_SELECT},
     c.category_name
   FROM products p
   LEFT JOIN categories c ON c.id = p.category_id
@@ -72,6 +74,8 @@ async function createProduct(req, res, next) {
       size,
       quantity,
       minimum_stock_level,
+      buying_price,
+      selling_price,
     } = req.body;
 
     const qty = Number(quantity);
@@ -79,12 +83,14 @@ async function createProduct(req, res, next) {
       minimum_stock_level === undefined || minimum_stock_level === ''
         ? 0
         : Number(minimum_stock_level);
+    const buyingPrice = parsePrice(buying_price, 'Buying price');
+    const sellingPrice = parsePrice(selling_price, 'Selling price');
 
     const product = await withTransaction(async (tx) => {
       const inserted = await tx(
         `INSERT INTO products
-          (product_name, product_code, category_id, description, colour, size, quantity, minimum_stock_level)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          (product_name, product_code, category_id, description, colour, size, quantity, minimum_stock_level, buying_price, selling_price)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          RETURNING id`,
         [
           product_name.trim(),
@@ -95,6 +101,8 @@ async function createProduct(req, res, next) {
           size || null,
           qty,
           minLevel,
+          buyingPrice,
+          sellingPrice,
         ]
       );
       const newId = inserted.rows[0].id;
@@ -132,7 +140,12 @@ async function updateProduct(req, res, next) {
       colour,
       size,
       minimum_stock_level,
+      buying_price,
+      selling_price,
     } = req.body;
+
+    const buyingPrice = parsePrice(buying_price, 'Buying price');
+    const sellingPrice = parsePrice(selling_price, 'Selling price');
 
     await query(
       `UPDATE products SET
@@ -142,7 +155,9 @@ async function updateProduct(req, res, next) {
         description = ?,
         colour = ?,
         size = ?,
-        minimum_stock_level = ?
+        minimum_stock_level = ?,
+        buying_price = ?,
+        selling_price = ?
        WHERE id = ?`,
       [
         product_name.trim(),
@@ -154,6 +169,8 @@ async function updateProduct(req, res, next) {
         minimum_stock_level === undefined || minimum_stock_level === ''
           ? 0
           : Number(minimum_stock_level),
+        buyingPrice,
+        sellingPrice,
         req.params.id,
       ]
     );

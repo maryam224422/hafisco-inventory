@@ -2,7 +2,7 @@
 
 Stock-only inventory app: React frontend, Node/Express REST API, **PostgreSQL**.
 
-**Scope:** products, categories, stock movements, and stock reports. No prices, profit, or financial features.
+**Scope:** products, categories, stock movements, stock reports, and inventory valuation (buying price, selling price, and potential profit on current stock).
 
 ## Requirements
 
@@ -44,7 +44,7 @@ On Render: create a **PostgreSQL** instance, then run the same two files against
 ### Tables
 
 - `categories` — id, category_name, description, created_at
-- `products` — id, product_name, product_code, category_id, description, colour, size, quantity, minimum_stock_level, created_at, updated_at
+- `products` — id, product_name, product_code, category_id, description, colour, size, quantity, minimum_stock_level, buying_price, selling_price, created_at, updated_at
 - `stock_movements` — id, product_id, movement_type (`IN` | `OUT` | `ADJUSTMENT`), quantity, remarks, created_at
 
 ## Backend setup
@@ -65,7 +65,7 @@ Health check: `GET /api/health`
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/api/dashboard` | Summary cards + recently added |
+| GET | `/api/dashboard` | Stock summary, financial valuation, recently added |
 | GET/POST | `/api/categories` | List / create |
 | GET/PUT/DELETE | `/api/categories/:id` | Read / update / delete |
 | GET/POST | `/api/products` | List (search, category filter) / create |
@@ -101,14 +101,15 @@ See Project doc `/cursor/stores/self/docs/render-deploy.md` (or summary below):
 
 ## Features
 
-- **Dashboard** — total products, total stock qty, low-stock count, out-of-stock count, recently added
-- **Products** — CRUD, search, category filter, detail view, In Stock / Low Stock / Out of Stock badges
+- **Dashboard** — total products, total stock qty, low-stock count, out-of-stock count, recently added, plus total buying value, total selling value, and total potential profit for stock on hand
+- **Products** — CRUD with mandatory buying and selling prices, search, category filter, detail view, unit profit and potential profit, In Stock / Low Stock / Out of Stock badges
 - **Categories** — CRUD
 - **Stock** — Stock In, Stock Out, Adjustment + movement history
 - **Reports** — all / low / out-of-stock / movements with CSV export
 
 ## Notes
 
+- Buying and selling prices are required, non-negative, and stored with two decimal places (Nigerian Naira). Unit profit and potential profit are calculated on the server from the current available quantity. Potential profit is stock valuation, not realized profit from sales.
 - Colour is free-text (not a preset list).
 - SKU / `product_code` is optional but unique when set.
 - Prepared / parameterised queries are used throughout (no string-concatenated SQL).

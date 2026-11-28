@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import api from '../api/client';
 import StatusBadge from '../components/StatusBadge';
+import { formatNaira, profitClass } from '../utils/currency';
 
 const TABS = [
   { id: 'products', label: 'All products', endpoint: '/reports/products' },
@@ -93,6 +94,10 @@ export default function Reports() {
               { label: 'Qty', key: 'quantity' },
               { label: 'Min', key: 'minimum_stock_level' },
               { label: 'Status', key: 'stock_status' },
+              { label: 'Buying Price', key: 'buying_price' },
+              { label: 'Selling Price', key: 'selling_price' },
+              { label: 'Profit Per Unit', key: 'unit_profit' },
+              { label: 'Total Potential Profit', key: 'total_potential_profit' },
             ];
       downloadBlob(toCsv(rows, cols), `${tab.id}-report.csv`);
     }
@@ -178,15 +183,19 @@ export default function Reports() {
                   <th>Product</th>
                   <th>SKU</th>
                   <th>Category</th>
-                  <th>Qty</th>
-                  <th>Min</th>
+                  <th className="num">Qty</th>
+                  <th className="num">Min</th>
                   <th>Status</th>
+                  <th className="num">Buying Price</th>
+                  <th className="num">Selling Price</th>
+                  <th className="num">Profit Per Unit</th>
+                  <th className="num">Total Potential Profit</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="empty">
+                    <td colSpan={10} className="empty">
                       Click “Load report” to view data, or switch tabs.
                     </td>
                   </tr>
@@ -196,10 +205,20 @@ export default function Reports() {
                       <td>{r.product_name}</td>
                       <td>{r.product_code || '—'}</td>
                       <td>{r.category_name || '—'}</td>
-                      <td>{r.quantity}</td>
-                      <td>{r.minimum_stock_level}</td>
+                      <td className="num">{r.quantity}</td>
+                      <td className="num">{r.minimum_stock_level}</td>
                       <td>
                         <StatusBadge status={r.stock_status} />
+                      </td>
+                      <td className="num">{formatNaira(r.buying_price)}</td>
+                      <td className="num">{formatNaira(r.selling_price)}</td>
+                      <td className="num">
+                        <span className={profitClass(r.unit_profit)}>{formatNaira(r.unit_profit)}</span>
+                      </td>
+                      <td className="num">
+                        <span className={profitClass(r.total_potential_profit)}>
+                          {formatNaira(r.total_potential_profit)}
+                        </span>
                       </td>
                     </tr>
                   ))

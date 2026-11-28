@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../api/client';
+import { formatNaira } from '../utils/currency';
 
 const emptyForm = {
   product_id: '',
@@ -103,7 +104,8 @@ export default function Stock() {
               {selected ? (
                 <small style={{ color: 'var(--ink-muted)' }}>
                   Current quantity: {selected.quantity} · Min level: {selected.minimum_stock_level} ·{' '}
-                  {selected.stock_status}
+                  {selected.stock_status} · Potential profit on hand:{' '}
+                  {formatNaira(selected.total_potential_profit)}
                 </small>
               ) : null}
             </div>

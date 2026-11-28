@@ -1,5 +1,13 @@
 const { query } = require('../config/db');
 const { withStockStatus } = require('../utils/stockStatus');
+const { PRODUCT_PRICE_SELECT } = require('../utils/pricing');
+
+const priceCsvColumns = [
+  { label: 'Buying Price', key: 'buying_price' },
+  { label: 'Selling Price', key: 'selling_price' },
+  { label: 'Profit Per Unit', key: 'unit_profit' },
+  { label: 'Total Potential Profit', key: 'total_potential_profit' },
+];
 
 function toCsv(rows, columns) {
   const escape = (val) => {
@@ -20,7 +28,8 @@ async function allProductsReport(req, res, next) {
     const { rows } = await query(`
       SELECT
         p.id, p.product_name, p.product_code, p.colour, p.size, p.quantity,
-        p.minimum_stock_level, p.created_at, c.category_name
+        p.minimum_stock_level, p.created_at, c.category_name,
+        ${PRODUCT_PRICE_SELECT}
       FROM products p
       LEFT JOIN categories c ON c.id = p.category_id
       ORDER BY p.product_name ASC
@@ -38,6 +47,7 @@ async function allProductsReport(req, res, next) {
         { label: 'Quantity', key: 'quantity' },
         { label: 'Min Stock', key: 'minimum_stock_level' },
         { label: 'Status', key: 'stock_status' },
+        ...priceCsvColumns,
       ]);
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', 'attachment; filename="all-products.csv"');
@@ -54,7 +64,8 @@ async function lowStockReport(req, res, next) {
     const { rows } = await query(`
       SELECT
         p.id, p.product_name, p.product_code, p.colour, p.size, p.quantity,
-        p.minimum_stock_level, c.category_name
+        p.minimum_stock_level, c.category_name,
+        ${PRODUCT_PRICE_SELECT}
       FROM products p
       LEFT JOIN categories c ON c.id = p.category_id
       WHERE p.quantity > 0 AND p.quantity <= p.minimum_stock_level
@@ -71,6 +82,7 @@ async function lowStockReport(req, res, next) {
         { label: 'Quantity', key: 'quantity' },
         { label: 'Min Stock', key: 'minimum_stock_level' },
         { label: 'Status', key: 'stock_status' },
+        ...priceCsvColumns,
       ]);
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', 'attachment; filename="low-stock.csv"');
@@ -87,7 +99,8 @@ async function outOfStockReport(req, res, next) {
     const { rows } = await query(`
       SELECT
         p.id, p.product_name, p.product_code, p.colour, p.size, p.quantity,
-        p.minimum_stock_level, c.category_name
+        p.minimum_stock_level, c.category_name,
+        ${PRODUCT_PRICE_SELECT}
       FROM products p
       LEFT JOIN categories c ON c.id = p.category_id
       WHERE p.quantity <= 0
@@ -104,6 +117,7 @@ async function outOfStockReport(req, res, next) {
         { label: 'Quantity', key: 'quantity' },
         { label: 'Min Stock', key: 'minimum_stock_level' },
         { label: 'Status', key: 'stock_status' },
+        ...priceCsvColumns,
       ]);
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', 'attachment; filename="out-of-stock.csv"');
