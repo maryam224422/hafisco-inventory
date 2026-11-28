@@ -1,5 +1,5 @@
 -- HAFISCO Simple Inventory Management System
--- PostgreSQL schema (stock/inventory only — no pricing or financial fields)
+-- PostgreSQL schema (stock/inventory plus product buying and selling prices)
 
 -- Create database separately if needed, e.g.:
 --   CREATE DATABASE hafisco_inventory;
@@ -31,12 +31,36 @@ CREATE TABLE IF NOT EXISTS products (
   size VARCHAR(50) NULL,
   quantity INTEGER NOT NULL DEFAULT 0,
   minimum_stock_level INTEGER NOT NULL DEFAULT 0,
+  buying_price NUMERIC(14, 2) NOT NULL DEFAULT 0,
+  selling_price NUMERIC(14, 2) NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_products_code UNIQUE (product_code),
   CONSTRAINT chk_products_quantity CHECK (quantity >= 0),
-  CONSTRAINT chk_products_min_stock CHECK (minimum_stock_level >= 0)
+  CONSTRAINT chk_products_min_stock CHECK (minimum_stock_level >= 0),
+  CONSTRAINT chk_products_buying_price CHECK (buying_price >= 0),
+  CONSTRAINT chk_products_selling_price CHECK (selling_price >= 0)
 );
+
+-- Upgrade existing databases created before pricing columns existed.
+ALTER TABLE products ADD COLUMN IF NOT EXISTS buying_price NUMERIC(14, 2) NOT NULL DEFAULT 0;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS selling_price NUMERIC(14, 2) NOT NULL DEFAULT 0;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'chk_products_buying_price'
+  ) THEN
+    ALTER TABLE products
+      ADD CONSTRAINT chk_products_buying_price CHECK (buying_price >= 0);
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'chk_products_selling_price'
+  ) THEN
+    ALTER TABLE products
+      ADD CONSTRAINT chk_products_selling_price CHECK (selling_price >= 0);
+  END IF;
+END$$;
 
 CREATE INDEX IF NOT EXISTS idx_products_name ON products (product_name);
 CREATE INDEX IF NOT EXISTS idx_products_category ON products (category_id);

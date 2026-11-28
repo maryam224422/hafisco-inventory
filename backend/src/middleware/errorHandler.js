@@ -10,6 +10,12 @@ function errorHandler(err, req, res, next) {
   if (err.code === '23503') {
     return res.status(400).json({ error: 'Referenced record does not exist.' });
   }
+  // PostgreSQL check_violation (negative price or quantity)
+  if (err.code === '23514') {
+    return res.status(400).json({
+      error: 'A price or quantity is invalid. Prices and quantities cannot be negative.',
+    });
+  }
   if (err.status) {
     return res.status(err.status).json({ error: err.message });
   }

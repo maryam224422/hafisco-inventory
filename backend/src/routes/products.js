@@ -1,6 +1,7 @@
 const express = require('express');
 const { body, param } = require('express-validator');
 const validate = require('../middleware/validate');
+const { parsePrice } = require('../utils/pricing');
 const {
   listProducts,
   getProduct,
@@ -56,6 +57,14 @@ const productBody = (isCreate) => [
     .optional({ nullable: true, checkFalsy: true })
     .isInt({ min: 0 })
     .withMessage('Minimum stock level must be a non-negative integer'),
+  body('buying_price').custom((value) => {
+    parsePrice(value, 'Buying price');
+    return true;
+  }),
+  body('selling_price').custom((value) => {
+    parsePrice(value, 'Selling price');
+    return true;
+  }),
 ];
 
 router.get('/', listProducts);

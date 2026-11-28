@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/client';
 import Modal from '../components/Modal';
 import StatusBadge from '../components/StatusBadge';
+import { formatNaira, previewProfit, profitClass } from '../utils/currency';
 
 const emptyForm = {
   product_name: '',
@@ -13,6 +14,8 @@ const emptyForm = {
   size: '',
   quantity: 0,
   minimum_stock_level: 0,
+  buying_price: '',
+  selling_price: '',
 };
 
 export default function Products() {
@@ -79,6 +82,8 @@ export default function Products() {
       size: product.size || '',
       quantity: product.quantity,
       minimum_stock_level: product.minimum_stock_level || 0,
+      buying_price: product.buying_price ?? '',
+      selling_price: product.selling_price ?? '',
     });
     setModalOpen(true);
   };
@@ -102,7 +107,15 @@ export default function Products() {
         colour: form.colour || null,
         size: form.size || null,
         minimum_stock_level: Number(form.minimum_stock_level) || 0,
+        buying_price: form.buying_price,
+        selling_price: form.selling_price,
       };
+      if (payload.buying_price === '' || Number(payload.buying_price) < 0) {
+        throw new Error('Buying price is required and cannot be negative.');
+      }
+      if (payload.selling_price === '' || Number(payload.selling_price) < 0) {
+        throw new Error('Selling price is required and cannot be negative.');
+      }
       if (!editing) {
         payload.quantity = Number(form.quantity) || 0;
         await api.post('/products', payload);
@@ -136,7 +149,7 @@ export default function Products() {
       <div className="page-header">
         <div>
           <h1>Products</h1>
-          <p>Create, search, and manage stock items.</p>
+          <p>Create, search, and manage stock items, prices, and potential profit.</p>
         </div>
         <div className="header-actions">
           <button type="button" className="btn" onClick={openCreate}>
@@ -186,7 +199,7 @@ export default function Products() {
           {loading ? (
             <p className="empty">Loading…</p>
           ) : (
-            <table>
+            <table className="inventory-table">
               <thead>
                 <tr>
                   <th>Product</th>
@@ -194,7 +207,11 @@ export default function Products() {
                   <th>Category</th>
                   <th>Colour</th>
                   <th>Size</th>
-                  <th>Qty</th>
+                  <th className="num">Quantity</th>
+                  <th className="num">Buying Price</th>
+                  <th className="num">Selling Price</th>
+                  <th className="num">Profit Per Unit</th>
+                  <th className="num">Total Potential Profit</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -202,7 +219,7 @@ export default function Products() {
               <tbody>
                 {products.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="empty">
+                    <td colSpan={12} className="empty">
                       No products found.
                     </td>
                   </tr>
@@ -216,7 +233,17 @@ export default function Products() {
                       <td>{p.category_name || '—'}</td>
                       <td>{p.colour || '—'}</td>
                       <td>{p.size || '—'}</td>
-                      <td>{p.quantity}</td>
+                      <td className="num">{p.quantity}</td>
+                      <td className="num">{formatNaira(p.buying_price)}</td>
+                      <td className="num">{formatNaira(p.selling_price)}</td>
+                      <td className="num">
+                        <span className={profitClass(p.unit_profit)}>{formatNaira(p.unit_profit)}</span>
+                      </td>
+                      <td className="num">
+                        <span className={profitClass(p.total_potential_profit)}>
+                          {formatNaira(p.total_potential_profit)}
+                        </span>
+                      </td>
                       <td>
                         <StatusBadge status={p.stock_status} />
                       </td>
@@ -346,6 +373,35 @@ export default function Products() {
               </div>
             )}
             <div className="field">
+              <label htmlFor="buying_price">Buying price (₦) *</label>
+              <input
+                id="buying_price"
+                name="buying_price"
+                type="number"
+                min="0"
+                step="0.01"
+                inputMode="decimal"
+                value={form.buying_price}
+                onChange={onChange}
+                required
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="selling_price">Selling price (₦) *</label>
+              <input
+                id="selling_price"
+                name="selling_price"
+                type="number"
+                min="0"
+                step="0.01"
+                inputMode="decimal"
+                value={form.selling_price}
+                onChange={onChange}
+                required
+              />
+            </div>
+            <ProfitPreview form={form} quantity={editing ? editing.quantity : form.quantity} />
+            <div className="field">
               <label htmlFor="minimum_stock_level">Minimum stock level</label>
               <input
                 id="minimum_stock_level"
@@ -368,6 +424,29 @@ export default function Products() {
           </form>
         </Modal>
       ) : null}
+    </div>
+  );
+}
+
+function ProfitPreview({ form, quantity }) {
+  const preview = previewProfit(form.buying_price, form.selling_price, quantity);
+  return (
+    <div className="field span-2 profit-preview">
+      <div>
+        <div className="k">Profit per unit</div>
+        <div className={preview ? profitClass(preview.unit) : 'profit-zero'}>
+          {preview ? formatNaira(preview.unit) : '—'}
+        </div>
+      </div>
+      <div>
+        <div className="k">Total potential profit ({quantity || 0} in stock)</div>
+        <div className={preview ? profitClass(preview.total) : 'profit-zero'}>
+          {preview ? formatNaira(preview.total) : '—'}
+        </div>
+      </div>
+      <p className="preview-note">
+        Preview while you type. Saved profit is calculated on the server from the stored prices and current stock.
+      </p>
     </div>
   );
 }

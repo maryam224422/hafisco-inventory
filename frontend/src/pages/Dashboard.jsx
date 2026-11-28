@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/client';
 import StatusBadge from '../components/StatusBadge';
+import { formatNaira, profitClass } from '../utils/currency';
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
@@ -10,18 +11,28 @@ export default function Dashboard() {
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+
+    const load = async (initial) => {
+      if (initial) setLoading(true);
       try {
         const res = await api.get('/dashboard');
-        if (!cancelled) setData(res.data);
+        if (!cancelled) {
+          setData(res.data);
+          setError('');
+        }
       } catch (err) {
-        if (!cancelled) setError(err.message);
+        if (!cancelled && initial) setError(err.message);
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled && initial) setLoading(false);
       }
-    })();
+    };
+
+    load(true);
+    const onFocus = () => load(false);
+    window.addEventListener('focus', onFocus);
     return () => {
       cancelled = true;
+      window.removeEventListener('focus', onFocus);
     };
   }, []);
 
@@ -33,7 +44,7 @@ export default function Dashboard() {
       <div className="page-header">
         <div>
           <h1>Dashboard</h1>
-          <p>Stock overview for your inventory.</p>
+          <p>Stock overview and current inventory valuation.</p>
         </div>
         <div className="header-actions">
           <Link className="btn" to="/products?new=1">
@@ -63,6 +74,37 @@ export default function Dashboard() {
           <div className="value">{data.out_of_stock_count}</div>
         </div>
       </div>
+
+      <section className="summary-section" aria-label="Financial summary">
+        <h2>Financial summary</h2>
+        <div className="summary-grid summary-grid-3">
+          <div className="summary-card tone-buy">
+            <div className="label">Total buying value</div>
+            <div className="value value-money">{formatNaira(data.total_buying_value)}</div>
+            <div className="hint">Buying price × available stock</div>
+          </div>
+          <div className="summary-card tone-sell">
+            <div className="label">Total selling value</div>
+            <div className="value value-money">{formatNaira(data.total_selling_value)}</div>
+            <div className="hint">Selling price × available stock</div>
+          </div>
+          <div
+            className={`summary-card ${
+              Number(data.total_potential_profit) < 0 ? 'tone-loss' : 'tone-profit'
+            }`}
+          >
+            <div className="label">Total potential profit</div>
+            <div className={`value value-money ${profitClass(data.total_potential_profit)}`}>
+              {formatNaira(data.total_potential_profit)}
+            </div>
+            <div className="hint">Selling value − buying value</div>
+          </div>
+        </div>
+        <p className="summary-note">
+          These figures value stock currently on hand. Potential profit is not realized profit from
+          completed sales. Stock out reduces the valuation to the remaining quantity.
+        </p>
+      </section>
 
       <div className="panel">
         <div className="panel-header">

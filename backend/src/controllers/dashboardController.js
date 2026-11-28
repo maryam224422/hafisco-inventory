@@ -1,5 +1,6 @@
 const { query } = require('../config/db');
 const { withStockStatus } = require('../utils/stockStatus');
+const { STOCK_VALUATION_SQL, asMoney, PRODUCT_PRICE_SELECT } = require('../utils/pricing');
 
 async function getDashboard(req, res, next) {
   try {
@@ -12,11 +13,14 @@ async function getDashboard(req, res, next) {
       FROM products
     `);
     const totals = totalsResult.rows[0];
+    const valuationResult = await query(STOCK_VALUATION_SQL);
+    const valuation = valuationResult.rows[0] || {};
 
     const recentResult = await query(`
       SELECT
         p.id, p.product_name, p.product_code, p.quantity, p.minimum_stock_level,
-        p.colour, p.size, p.created_at, c.category_name
+        p.colour, p.size, p.created_at, c.category_name,
+        ${PRODUCT_PRICE_SELECT}
       FROM products p
       LEFT JOIN categories c ON c.id = p.category_id
       ORDER BY p.created_at DESC
@@ -28,6 +32,9 @@ async function getDashboard(req, res, next) {
       total_stock_qty: Number(totals.total_stock_qty) || 0,
       low_stock_count: Number(totals.low_stock_count) || 0,
       out_of_stock_count: Number(totals.out_of_stock_count) || 0,
+      total_buying_value: asMoney(valuation.total_buying_value),
+      total_selling_value: asMoney(valuation.total_selling_value),
+      total_potential_profit: asMoney(valuation.total_potential_profit),
       recently_added: recentResult.rows.map(withStockStatus),
     });
   } catch (err) {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../api/client';
 import StatusBadge from '../components/StatusBadge';
+import { formatNaira, profitClass } from '../utils/currency';
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -43,7 +44,7 @@ export default function ProductDetail() {
       <div className="page-header">
         <div>
           <h1>{product.product_name}</h1>
-          <p>Product detail and recent stock movement.</p>
+          <p>Product detail, pricing, and recent stock movement.</p>
         </div>
         <div className="header-actions">
           <Link className="btn btn-secondary" to="/products">
@@ -98,6 +99,38 @@ export default function ProductDetail() {
           <div className="k">Description</div>
           <div className="v">{product.description || '—'}</div>
         </div>
+      </div>
+
+      <div className="panel" style={{ marginBottom: '1.25rem' }}>
+        <div className="panel-header">
+          <h2>Pricing and potential profit</h2>
+        </div>
+        <div className="detail-grid" style={{ padding: '1rem' }}>
+          <div className="detail-item">
+            <div className="k">Buying price</div>
+            <div className="v">{formatNaira(product.buying_price)}</div>
+          </div>
+          <div className="detail-item">
+            <div className="k">Selling price</div>
+            <div className="v">{formatNaira(product.selling_price)}</div>
+          </div>
+          <div className="detail-item">
+            <div className="k">Profit per unit</div>
+            <div className={`v ${profitClass(product.unit_profit)}`}>
+              {formatNaira(product.unit_profit)}
+            </div>
+          </div>
+          <div className="detail-item">
+            <div className="k">Total potential profit</div>
+            <div className={`v ${profitClass(product.total_potential_profit)}`}>
+              {formatNaira(product.total_potential_profit)}
+            </div>
+          </div>
+        </div>
+        <p className="summary-note" style={{ padding: '0 1rem 1rem' }}>
+          Potential profit is selling price minus buying price, multiplied by the {product.quantity} units
+          currently in stock. It is not realized profit from completed sales.
+        </p>
       </div>
 
       <div className="panel">
