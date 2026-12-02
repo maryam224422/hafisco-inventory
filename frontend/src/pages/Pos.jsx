@@ -39,6 +39,11 @@ export default function Pos() {
   const idempotencyRef = useRef('');
 
   useEffect(() => {
+    document.documentElement.classList.add('pos-lock');
+    return () => document.documentElement.classList.remove('pos-lock');
+  }, []);
+
+  useEffect(() => {
     api.get('/branches').then((res) => {
       const rows = res.data.branches || [];
       setBranches(rows.filter((branch) => branch.is_active));
@@ -190,6 +195,22 @@ export default function Pos() {
       idempotencyRef.current = '';
       setCompleted(res.data.sale);
       setCart([]);
+      setMode('cash');
+      setCashReceived('');
+      setTransferAmount('');
+      setTransferRef('');
+      setPosAmount('');
+      setPosRef('');
+      setCreditPaid('0');
+      setCreditMethod('cash');
+      setCreditRef('');
+      setSplitRows([emptySplit(), { method: 'transfer', amount: '', reference: '' }]);
+      setDiscount('');
+      setCustomerName('');
+      setCustomerPhone('');
+      setCustomerAddress('');
+      setCustomerId(null);
+      setMatches([]);
       setNotice(res.data.already_completed
         ? 'This sale was already completed. Stock was not deducted again.'
         : `Sale ${res.data.sale.invoice_number} completed.`);
@@ -206,21 +227,25 @@ export default function Pos() {
     setCustomerPhone('');
     setCustomerAddress('');
     setCustomerId(null);
+    setMode('cash');
     setCashReceived('');
     setTransferAmount('');
     setTransferRef('');
     setPosAmount('');
     setPosRef('');
     setCreditPaid('0');
+    setCreditMethod('cash');
     setCreditRef('');
+    setSplitRows([emptySplit(), { method: 'transfer', amount: '', reference: '' }]);
     setDiscount('');
     setNotice('');
     setError('');
+    setSaving(false);
     idempotencyRef.current = '';
   }
 
   return (
-    <div>
+    <div className="pos-page">
       <div className="page-header">
         <div>
           <h1>Point of Sale</h1>
@@ -228,18 +253,21 @@ export default function Pos() {
         </div>
       </div>
       {error ? <div className="alert alert-error">{error}</div> : null}
-      {notice ? <div className="alert alert-success">{notice}</div> : null}
+      {notice && !completed ? <div className="alert alert-success">{notice}</div> : null}
 
       {completed ? (
-        <div className="panel" style={{ marginBottom: '1rem' }}>
-          <div className="panel-header">
-            <h2>Invoice {completed.invoice_number}</h2>
-          </div>
-          <div className="modal-body">
-            <p>
-              {completed.customer_name} · {formatNaira(completed.grand_total)} · Balance {formatNaira(completed.outstanding_balance)}
-            </p>
-            <div className="header-actions">
+        <div className="modal-backdrop sale-overlay" role="presentation">
+          <div className="modal sale-done" role="dialog" aria-modal="true" aria-labelledby="sale-done-title">
+            <div className="modal-header">
+              <h3 id="sale-done-title">Invoice {completed.invoice_number}</h3>
+            </div>
+            <div className="modal-body">
+              <div className="alert alert-success">{notice}</div>
+              <p>
+                {completed.customer_name} · {formatNaira(completed.grand_total)} · Balance {formatNaira(completed.outstanding_balance)}
+              </p>
+            </div>
+            <div className="modal-footer">
               <Link className="btn" to={`/sales/${completed.id}/invoice`} target="_blank">Print invoice</Link>
               <Link className="btn btn-secondary" to={`/sales/${completed.id}/invoice?download=1`} target="_blank">Download PDF</Link>
               <Link className="btn btn-secondary" to={`/sales/${completed.id}`}>View transaction</Link>
@@ -274,7 +302,9 @@ export default function Pos() {
       </div>
 
       <div className="pos-layout">
-        <div>
+        <section className="panel pos-catalog">
+          <div className="panel-header"><h2>Products</h2></div>
+          <div className="pos-scroll">
           {loading ? <p>Loading products…</p> : null}
           <div className="pos-products">
             {products.map((product) => (
@@ -297,16 +327,18 @@ export default function Pos() {
             ))}
           </div>
           {!loading && products.length === 0 ? <p className="empty">No products match this search.</p> : null}
-        </div>
+          </div>
+        </section>
 
         <aside className="pos-side">
-          <div className="panel">
+          <div className="panel pos-scroll-card">
             <div className="panel-header">
               <h2>Cart</h2>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCart([])} disabled={!cart.length}>
                 Clear cart
               </button>
             </div>
+            <div className="pos-scroll">
             <div className="table-wrap">
               <table className="cart-table">
                 <thead>
@@ -348,11 +380,12 @@ export default function Pos() {
                 </tbody>
               </table>
             </div>
+            </div>
           </div>
 
-          <div className="panel">
+          <div className="panel pos-scroll-card">
             <div className="panel-header"><h2>Customer</h2></div>
-            <div className="modal-body">
+            <div className="modal-body pos-scroll">
               <div className="field">
                 <label>Name (optional)</label>
                 <input value={customerName} onChange={(e) => { setCustomerName(e.target.value); setCustomerId(null); }} placeholder="Walk-in customer if left blank" />
@@ -387,9 +420,9 @@ export default function Pos() {
             </div>
           </div>
 
-          <div className="panel">
+          <div className="panel pos-scroll-card">
             <div className="panel-header"><h2>Payment</h2></div>
-            <div className="modal-body pay-grid">
+            <div className="modal-body pay-grid pos-scroll">
               <div className="totals-line"><span>Products</span><span>{cart.length}</span></div>
               <div className="totals-line"><span>Quantity</span><span>{totalQty}</span></div>
               <div className="totals-line"><span>Subtotal</span><span>{formatNaira(subtotal)}</span></div>
@@ -465,7 +498,7 @@ export default function Pos() {
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSplitRows((prev) => [...prev, emptySplit()])}>Add payment line</button>
               ) : null}
               <button type="button" className="btn" disabled={saving || !cart.length} onClick={completeSale}>
-                {saving ? 'Completing sale…' : 'Complete sale'}
+                Complete sale
               </button>
             </div>
           </div>
