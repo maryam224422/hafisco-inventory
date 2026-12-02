@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/client';
+import { useAuth } from '../auth/AuthContext';
 import Modal from '../components/Modal';
 import StatusBadge from '../components/StatusBadge';
 import { formatNaira, previewProfit, profitClass } from '../utils/currency';
@@ -19,6 +20,7 @@ const emptyForm = {
 };
 
 export default function Products() {
+  const { canViewCosts } = useAuth();
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState('');
@@ -151,11 +153,13 @@ export default function Products() {
           <h1>Products</h1>
           <p>Create, search, and manage stock items, prices, and potential profit.</p>
         </div>
-        <div className="header-actions">
-          <button type="button" className="btn" onClick={openCreate}>
-            Add Product
-          </button>
-        </div>
+        {canViewCosts ? (
+          <div className="header-actions">
+            <button type="button" className="btn" onClick={openCreate}>
+              Add Product
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {error ? <div className="alert alert-error">{error}</div> : null}
@@ -208,18 +212,18 @@ export default function Products() {
                   <th>Colour</th>
                   <th>Size</th>
                   <th className="num">Quantity</th>
-                  <th className="num">Buying Price</th>
+                  {canViewCosts ? <th className="num">Buying Price</th> : null}
                   <th className="num">Selling Price</th>
-                  <th className="num">Profit Per Unit</th>
-                  <th className="num">Total Potential Profit</th>
+                  {canViewCosts ? <th className="num">Profit Per Unit</th> : null}
+                  {canViewCosts ? <th className="num">Total Potential Profit</th> : null}
                   <th>Status</th>
-                  <th>Actions</th>
+                  {canViewCosts ? <th>Actions</th> : null}
                 </tr>
               </thead>
               <tbody>
                 {products.length === 0 ? (
                   <tr>
-                    <td colSpan={12} className="empty">
+                    <td colSpan={canViewCosts ? 12 : 8} className="empty">
                       No products found.
                     </td>
                   </tr>
@@ -234,19 +238,24 @@ export default function Products() {
                       <td>{p.colour || '—'}</td>
                       <td>{p.size || '—'}</td>
                       <td className="num">{p.quantity}</td>
-                      <td className="num">{formatNaira(p.buying_price)}</td>
+                      {canViewCosts ? <td className="num">{formatNaira(p.buying_price)}</td> : null}
                       <td className="num">{formatNaira(p.selling_price)}</td>
-                      <td className="num">
-                        <span className={profitClass(p.unit_profit)}>{formatNaira(p.unit_profit)}</span>
-                      </td>
-                      <td className="num">
-                        <span className={profitClass(p.total_potential_profit)}>
-                          {formatNaira(p.total_potential_profit)}
-                        </span>
-                      </td>
+                      {canViewCosts ? (
+                        <td className="num">
+                          <span className={profitClass(p.unit_profit)}>{formatNaira(p.unit_profit)}</span>
+                        </td>
+                      ) : null}
+                      {canViewCosts ? (
+                        <td className="num">
+                          <span className={profitClass(p.total_potential_profit)}>
+                            {formatNaira(p.total_potential_profit)}
+                          </span>
+                        </td>
+                      ) : null}
                       <td>
                         <StatusBadge status={p.stock_status} />
                       </td>
+                      {canViewCosts ? (
                       <td>
                         <div className="row-actions">
                           <button
@@ -272,6 +281,7 @@ export default function Products() {
                           </button>
                         </div>
                       </td>
+                      ) : null}
                     </tr>
                   ))
                 )}

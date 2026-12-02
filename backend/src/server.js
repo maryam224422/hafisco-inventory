@@ -10,6 +10,11 @@ const categoryRoutes = require('./routes/categories');
 const productRoutes = require('./routes/products');
 const stockRoutes = require('./routes/stock');
 const reportRoutes = require('./routes/reports');
+const authRoutes = require('./routes/auth');
+const branchRoutes = require('./routes/branches');
+const customerRoutes = require('./routes/customers');
+const salesRoutes = require('./routes/sales');
+const { requireAuth, requireRole } = require('./middleware/auth');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 4000;
@@ -49,11 +54,25 @@ app.get('/api/setup/init-db', async (req, res) => {
   }
 });
 
-app.use('/api/dashboard', dashboardRoutes);
-app.use('/api/categories', categoryRoutes);
-app.use('/api/products', productRoutes);
-app.use('/api/stock', stockRoutes);
-app.use('/api/reports', reportRoutes);
+app.use('/api/auth', authRoutes);
+
+const inventoryEditors = requireRole('admin', 'manager');
+
+function guardWrites(guard) {
+  return (req, res, next) => {
+    if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
+    return guard(req, res, next);
+  };
+}
+
+app.use('/api/dashboard', requireAuth, dashboardRoutes);
+app.use('/api/categories', requireAuth, guardWrites(inventoryEditors), categoryRoutes);
+app.use('/api/products', requireAuth, guardWrites(inventoryEditors), productRoutes);
+app.use('/api/stock', requireAuth, guardWrites(inventoryEditors), stockRoutes);
+app.use('/api/reports', requireAuth, reportRoutes);
+app.use('/api/branches', requireAuth, branchRoutes);
+app.use('/api/customers', requireAuth, customerRoutes);
+app.use('/api/sales', requireAuth, salesRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' });
@@ -61,7 +80,18 @@ app.use((req, res) => {
 
 app.use(errorHandler);
 
-app.listen(PORT, () => {
-  // eslint-disable-next-line no-console
-  console.log(`HAFISCO inventory API listening on http://localhost:${PORT}`);
-});
+initDatabase()
+  .then((result) => {
+    // eslint-disable-next-line no-console
+    console.log('Database ready', result);
+  })
+  .catch((err) => {
+    // eslint-disable-next-line no-console
+    console.error('Database init failed:', err.message);
+  })
+  .finally(() => {
+    app.listen(PORT, () => {
+      // eslint-disable-next-line no-console
+      console.log(`HAFISCO inventory API listening on http://localhost:${PORT}`);
+    });
+  });

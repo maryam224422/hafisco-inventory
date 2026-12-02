@@ -113,3 +113,19 @@ See Project doc `/cursor/stores/self/docs/render-deploy.md` (or summary below):
 - Colour is free-text (not a preset list).
 - SKU / `product_code` is optional but unique when set.
 - Prepared / parameterised queries are used throughout (no string-concatenated SQL).
+
+## Sales and point of sale
+
+Staff sign in before using the app. On startup the API creates an admin, a manager, and a cashier when those usernames do not already exist. Change those passwords after the first login. Cashiers can use the point of sale, invoices, and payments. Buying prices and profit stay hidden from cashiers. Admins and managers can apply discounts, manage shops, and see profit.
+
+Open Point of Sale, choose the shop, add products from the inventory database, and complete the sale. Stock is reduced at that shop only. The product total remains the sum of the shop quantities.
+
+The previous inventory stored one quantity per product. The first time the sales tables are created, that quantity is placed in Shop 1. Move stock to Shop 2 or Shop 3 from Shops, or record Stock In for the correct shop, before selling there.
+
+Checkout writes the sale, its lines, payments, and stock movements in one database transaction. Printing or downloading an invoice does not change stock.
+
+The API applies `backend/sql/sales_module.sql` when it starts. To apply it manually:
+
+```bash
+psql -U hafisco -d hafisco_inventory -f database/sales_module.sql
+```

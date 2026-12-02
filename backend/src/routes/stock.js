@@ -32,6 +32,10 @@ router.post(
       .optional({ nullable: true })
       .isLength({ max: 500 })
       .withMessage('Remarks must be at most 500 characters'),
+    body('branch_id')
+      .optional({ nullable: true, checkFalsy: true })
+      .isInt({ min: 1 })
+      .withMessage('Invalid shop'),
   ],
   validate,
   createMovement

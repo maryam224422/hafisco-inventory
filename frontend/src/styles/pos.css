@@ -1,0 +1,145 @@
+.pos-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(320px, 0.9fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.pos-products {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.7rem;
+}
+
+.pos-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-height: 150px;
+}
+
+.pos-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.pos-card .meta {
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+}
+
+.pos-card .price {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.pos-card .stock {
+  font-size: 0.85rem;
+}
+
+.pos-card .stock.low {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.pos-side {
+  position: sticky;
+  top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.cart-table input[type='number'] {
+  width: 72px;
+}
+
+.pay-grid {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.pay-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.pay-methods button.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: transparent;
+}
+
+.totals-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.2rem 0;
+}
+
+.totals-line.grand {
+  font-size: 1.15rem;
+  font-weight: 700;
+  border-top: 1px solid var(--line);
+  margin-top: 0.35rem;
+  padding-top: 0.45rem;
+}
+
+.customer-results {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.customer-results button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: #fff;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 0.45rem 0.7rem;
+  cursor: pointer;
+}
+
+.chart-list {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.chart-row {
+  display: grid;
+  grid-template-columns: 92px 1fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.chart-bar {
+  height: 10px;
+  background: var(--bg-elevated);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.chart-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+@media (max-width: 980px) {
+  .pos-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .pos-side {
+    position: static;
+  }
+}

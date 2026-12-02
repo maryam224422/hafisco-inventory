@@ -1,6 +1,18 @@
 const { query, withTransaction } = require('../config/db');
 const { withStockStatus } = require('../utils/stockStatus');
 const { parsePrice, PRODUCT_PRICE_SELECT } = require('../utils/pricing');
+const { canViewCosts } = require('../middleware/auth');
+const { defaultBranchId, ensureProductBranchRows } = require('../utils/stockBalance');
+
+function presentProduct(product, user) {
+  const row = withStockStatus(product);
+  if (canViewCosts(user)) return row;
+  const copy = { ...row };
+  delete copy.buying_price;
+  delete copy.unit_profit;
+  delete copy.total_potential_profit;
+  return copy;
+}
 
 const PRODUCT_SELECT = `
   SELECT
@@ -40,7 +52,7 @@ async function listProducts(req, res, next) {
       `${PRODUCT_SELECT} ${where} ORDER BY p.product_name ASC`,
       params
     );
-    res.json(rows.map(withStockStatus));
+    res.json(rows.map((row) => presentProduct(row, req.user)));
   } catch (err) {
     next(err);
   }
@@ -52,7 +64,14 @@ async function getProduct(req, res, next) {
     if (!rows.length) {
       return res.status(404).json({ error: 'Product not found' });
     }
-    return res.json(withStockStatus(rows[0]));
+    const stock = await query(
+      `SELECT b.id AS branch_id, b.shop_label, b.code, COALESCE(bs.quantity, 0)::int AS quantity
+       FROM branches b
+       LEFT JOIN branch_stock bs ON bs.branch_id = b.id AND bs.product_id = ?
+       ORDER BY b.sort_order ASC, b.id ASC`,
+      [req.params.id]
+    );
+    return res.json({ ...presentProduct(rows[0], req.user), branch_stock: stock.rows });
   } catch (err) {
     return next(err);
   }
@@ -76,6 +95,7 @@ async function createProduct(req, res, next) {
       minimum_stock_level,
       buying_price,
       selling_price,
+      branch_id,
     } = req.body;
 
     const qty = Number(quantity);
@@ -107,11 +127,15 @@ async function createProduct(req, res, next) {
       );
       const newId = inserted.rows[0].id;
 
+      const branchId = branch_id ? Number(branch_id) : await defaultBranchId(tx);
+      if (branchId) {
+        await ensureProductBranchRows(tx, newId, { [branchId]: qty });
+      }
       if (qty > 0) {
         await tx(
-          `INSERT INTO stock_movements (product_id, movement_type, quantity, remarks)
-           VALUES (?, 'IN', ?, ?)`,
-          [newId, qty, 'Initial stock on product create']
+          `INSERT INTO stock_movements (product_id, branch_id, movement_type, quantity, remarks, created_by)
+           VALUES (?, ?, 'IN', ?, ?, ?)`,
+          [newId, branchId, qty, 'Initial stock on product create', req.user?.id || null]
         );
       }
 
@@ -119,7 +143,7 @@ async function createProduct(req, res, next) {
       return full.rows[0];
     });
 
-    res.status(201).json(withStockStatus(product));
+    res.status(201).json(presentProduct(product, req.user));
   } catch (err) {
     next(err);
   }
@@ -176,7 +200,7 @@ async function updateProduct(req, res, next) {
     );
 
     const { rows } = await query(`${PRODUCT_SELECT} WHERE p.id = ?`, [req.params.id]);
-    return res.json(withStockStatus(rows[0]));
+    return res.json(presentProduct(rows[0], req.user));
   } catch (err) {
     return next(err);
   }
@@ -191,6 +215,11 @@ async function deleteProduct(req, res, next) {
     await query('DELETE FROM products WHERE id = ?', [req.params.id]);
     return res.json({ message: 'Product deleted' });
   } catch (err) {
+    if (err.code === '23503') {
+      return res.status(400).json({
+        error: 'This product is linked to a sale and cannot be deleted.',
+      });
+    }
     return next(err);
   }
 }

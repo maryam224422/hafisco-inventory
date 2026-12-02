@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/client';
+import { useAuth } from '../auth/AuthContext';
 import StatusBadge from '../components/StatusBadge';
 import { formatNaira, profitClass } from '../utils/currency';
 
 export default function Dashboard() {
+  const { canViewCosts } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -47,9 +49,14 @@ export default function Dashboard() {
           <p>Stock overview and current inventory valuation.</p>
         </div>
         <div className="header-actions">
-          <Link className="btn" to="/products?new=1">
-            Add Product
+          <Link className="btn" to="/pos">
+            Open POS
           </Link>
+          {canViewCosts ? (
+            <Link className="btn btn-secondary" to="/products?new=1">
+              Add Product
+            </Link>
+          ) : null}
           <Link className="btn btn-secondary" to="/stock">
             Stock In / Out
           </Link>
@@ -75,6 +82,7 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {data.can_view_costs ? (
       <section className="summary-section" aria-label="Financial summary">
         <h2>Financial summary</h2>
         <div className="summary-grid summary-grid-3">
@@ -105,6 +113,7 @@ export default function Dashboard() {
           completed sales. Stock out reduces the valuation to the remaining quantity.
         </p>
       </section>
+      ) : null}
 
       <div className="panel">
         <div className="panel-header">

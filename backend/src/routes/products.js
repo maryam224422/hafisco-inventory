@@ -65,6 +65,10 @@ const productBody = (isCreate) => [
     parsePrice(value, 'Selling price');
     return true;
   }),
+  body('branch_id')
+    .optional({ nullable: true, checkFalsy: true })
+    .isInt({ min: 1 })
+    .withMessage('Invalid shop'),
 ];
 
 router.get('/', listProducts);

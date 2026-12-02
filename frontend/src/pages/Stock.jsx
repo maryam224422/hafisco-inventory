@@ -5,6 +5,7 @@ import { formatNaira } from '../utils/currency';
 
 const emptyForm = {
   product_id: '',
+  branch_id: '',
   movement_type: 'IN',
   quantity: 1,
   remarks: '',
@@ -12,6 +13,7 @@ const emptyForm = {
 
 export default function Stock() {
   const [products, setProducts] = useState([]);
+  const [branches, setBranches] = useState([]);
   const [movements, setMovements] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
@@ -22,12 +24,19 @@ export default function Stock() {
   const load = async () => {
     setError('');
     try {
-      const [pRes, mRes] = await Promise.all([
+      const [pRes, mRes, bRes] = await Promise.all([
         api.get('/products'),
         api.get('/stock/movements', { params: { limit: 100 } }),
+        api.get('/branches'),
       ]);
       setProducts(pRes.data);
       setMovements(mRes.data);
+      const active = (bRes.data.branches || []).filter((branch) => branch.is_active);
+      setBranches(active);
+      setForm((current) => ({
+        ...current,
+        branch_id: current.branch_id || (active[0] ? String(active[0].id) : ''),
+      }));
     } catch (err) {
       setError(err.message);
     }
@@ -54,6 +63,7 @@ export default function Stock() {
     try {
       await api.post('/stock/movements', {
         product_id: Number(form.product_id),
+        branch_id: Number(form.branch_id),
         movement_type: form.movement_type,
         quantity: Number(form.quantity),
         remarks: form.remarks || null,
@@ -73,7 +83,7 @@ export default function Stock() {
       <div className="page-header">
         <div>
           <h1>Stock management</h1>
-          <p>Record Stock In, Stock Out, or Adjustment. Negative stock is blocked.</p>
+          <p>Record Stock In, Stock Out, or Adjustment for a shop. The product total is the sum of all shops. Negative stock is blocked.</p>
         </div>
       </div>
 
@@ -110,6 +120,19 @@ export default function Stock() {
               ) : null}
             </div>
             <div className="field">
+              <label htmlFor="branch_id">Shop *</label>
+              <select
+                id="branch_id"
+                value={form.branch_id}
+                onChange={(e) => setForm((f) => ({ ...f, branch_id: e.target.value }))}
+                required
+              >
+                {branches.map((branch) => (
+                  <option key={branch.id} value={branch.id}>{branch.shop_label}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
               <label htmlFor="movement_type">Type *</label>
               <select
                 id="movement_type"
@@ -118,7 +141,7 @@ export default function Stock() {
               >
                 <option value="IN">Stock In</option>
                 <option value="OUT">Stock Out</option>
-                <option value="ADJUSTMENT">Adjustment (set absolute qty)</option>
+                <option value="ADJUSTMENT">Adjustment (set this shop's quantity)</option>
               </select>
             </div>
             <div className="field">
@@ -161,6 +184,7 @@ export default function Stock() {
             <thead>
               <tr>
                 <th>Product</th>
+                <th>Shop</th>
                 <th>Type</th>
                 <th>Qty</th>
                 <th>Remarks</th>
@@ -170,7 +194,7 @@ export default function Stock() {
             <tbody>
               {movements.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="empty">
+                  <td colSpan={6} className="empty">
                     No movements recorded.
                   </td>
                 </tr>
@@ -185,6 +209,7 @@ export default function Stock() {
                         </div>
                       ) : null}
                     </td>
+                    <td>{m.shop_label || '—'}</td>
                     <td>
                       <span className="badge badge-neutral">{m.movement_type}</span>
                     </td>

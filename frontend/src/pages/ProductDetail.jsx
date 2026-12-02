@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../api/client';
+import { useAuth } from '../auth/AuthContext';
 import StatusBadge from '../components/StatusBadge';
 import { formatNaira, profitClass } from '../utils/currency';
 
 export default function ProductDetail() {
+  const { canViewCosts } = useAuth();
   const { id } = useParams();
   const navigate = useNavigate();
   const [product, setProduct] = useState(null);
@@ -50,13 +52,15 @@ export default function ProductDetail() {
           <Link className="btn btn-secondary" to="/products">
             Back
           </Link>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => navigate(`/stock?product=${product.id}`)}
-          >
-            Stock In / Out
-          </button>
+          {canViewCosts ? (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => navigate(`/stock?product=${product.id}`)}
+            >
+              Stock In / Out
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -103,35 +107,62 @@ export default function ProductDetail() {
 
       <div className="panel" style={{ marginBottom: '1.25rem' }}>
         <div className="panel-header">
-          <h2>Pricing and potential profit</h2>
+          <h2>{canViewCosts ? 'Pricing and potential profit' : 'Selling price'}</h2>
         </div>
         <div className="detail-grid" style={{ padding: '1rem' }}>
-          <div className="detail-item">
-            <div className="k">Buying price</div>
-            <div className="v">{formatNaira(product.buying_price)}</div>
-          </div>
+          {canViewCosts ? (
+            <div className="detail-item">
+              <div className="k">Buying price</div>
+              <div className="v">{formatNaira(product.buying_price)}</div>
+            </div>
+          ) : null}
           <div className="detail-item">
             <div className="k">Selling price</div>
             <div className="v">{formatNaira(product.selling_price)}</div>
           </div>
-          <div className="detail-item">
-            <div className="k">Profit per unit</div>
-            <div className={`v ${profitClass(product.unit_profit)}`}>
-              {formatNaira(product.unit_profit)}
-            </div>
-          </div>
-          <div className="detail-item">
-            <div className="k">Total potential profit</div>
-            <div className={`v ${profitClass(product.total_potential_profit)}`}>
-              {formatNaira(product.total_potential_profit)}
-            </div>
+          {canViewCosts ? (
+            <>
+              <div className="detail-item">
+                <div className="k">Profit per unit</div>
+                <div className={`v ${profitClass(product.unit_profit)}`}>
+                  {formatNaira(product.unit_profit)}
+                </div>
+              </div>
+              <div className="detail-item">
+                <div className="k">Total potential profit</div>
+                <div className={`v ${profitClass(product.total_potential_profit)}`}>
+                  {formatNaira(product.total_potential_profit)}
+                </div>
+              </div>
+            </>
+          ) : null}
+        </div>
+        {canViewCosts ? (
+          <p className="summary-note" style={{ padding: '0 1rem 1rem' }}>
+            Potential profit is selling price minus buying price, multiplied by the {product.quantity} units
+            currently in stock. It is not realized profit from completed sales.
+          </p>
+        ) : null}
+      </div>
+
+      {product.branch_stock?.length ? (
+        <div className="panel" style={{ marginBottom: '1.25rem' }}>
+          <div className="panel-header"><h2>Stock by shop</h2></div>
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Shop</th><th>Quantity</th></tr></thead>
+              <tbody>
+                {product.branch_stock.map((row) => (
+                  <tr key={row.branch_id}>
+                    <td>{row.shop_label}</td>
+                    <td>{row.quantity}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
-        <p className="summary-note" style={{ padding: '0 1rem 1rem' }}>
-          Potential profit is selling price minus buying price, multiplied by the {product.quantity} units
-          currently in stock. It is not realized profit from completed sales.
-        </p>
-      </div>
+      ) : null}
 
       <div className="panel">
         <div className="panel-header">
