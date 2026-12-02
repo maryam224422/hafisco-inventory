@@ -114,6 +114,10 @@
   min-height: 0;
 }
 
+.pos-side > .panel {
+  flex: 0 0 auto;
+}
+
 .cart-table input[type='number'] {
   width: 72px;
 }
