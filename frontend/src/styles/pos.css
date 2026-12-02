@@ -47,8 +47,7 @@
   min-height: 0;
 }
 
-.pos-catalog,
-.pos-scroll-card {
+.pos-catalog {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -109,11 +108,10 @@
 }
 
 .pos-side {
-  display: grid;
-  grid-template-rows: minmax(0, 1.15fr) minmax(0, 0.85fr) minmax(0, 1.15fr);
+  display: flex;
+  flex-direction: column;
   gap: 0.75rem;
   min-height: 0;
-  overflow: hidden;
 }
 
 .cart-table input[type='number'] {
@@ -211,19 +209,8 @@
     grid-template-columns: 1fr;
   }
 
-  .pos-catalog,
-  .pos-scroll-card {
-    min-height: 280px;
-  }
-
   .pos-catalog .pos-scroll,
-  .pos-scroll-card .pos-scroll {
+  .pos-side.pos-scroll {
     max-height: 70vh;
-  }
-
-  .pos-side {
-    display: flex;
-    flex-direction: column;
-    overflow: visible;
   }
 }

@@ -330,15 +330,14 @@ export default function Pos() {
           </div>
         </section>
 
-        <aside className="pos-side">
-          <div className="panel pos-scroll-card">
+        <aside className="pos-side pos-scroll">
+          <div className="panel">
             <div className="panel-header">
               <h2>Cart</h2>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCart([])} disabled={!cart.length}>
                 Clear cart
               </button>
             </div>
-            <div className="pos-scroll">
             <div className="table-wrap">
               <table className="cart-table">
                 <thead>
@@ -380,12 +379,11 @@ export default function Pos() {
                 </tbody>
               </table>
             </div>
-            </div>
           </div>
 
-          <div className="panel pos-scroll-card">
+          <div className="panel">
             <div className="panel-header"><h2>Customer</h2></div>
-            <div className="modal-body pos-scroll">
+            <div className="modal-body">
               <div className="field">
                 <label>Name (optional)</label>
                 <input value={customerName} onChange={(e) => { setCustomerName(e.target.value); setCustomerId(null); }} placeholder="Walk-in customer if left blank" />
@@ -420,9 +418,9 @@ export default function Pos() {
             </div>
           </div>
 
-          <div className="panel pos-scroll-card">
+          <div className="panel">
             <div className="panel-header"><h2>Payment</h2></div>
-            <div className="modal-body pay-grid pos-scroll">
+            <div className="modal-body pay-grid">
               <div className="totals-line"><span>Products</span><span>{cart.length}</span></div>
               <div className="totals-line"><span>Quantity</span><span>{totalQty}</span></div>
               <div className="totals-line"><span>Subtotal</span><span>{formatNaira(subtotal)}</span></div>
