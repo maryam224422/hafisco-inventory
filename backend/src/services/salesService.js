@@ -919,27 +919,51 @@ async function catalog(filters) {
 
   const clauses = [];
   const params = [branchId];
-  if (filters.search) {
-    clauses.push('(p.product_name ILIKE ? OR COALESCE(p.product_code, \'\') ILIKE ?)');
-    const term = `%${String(filters.search).trim()}%`;
-    params.push(term, term);
+  const rawSearch = String(filters.search || '').trim();
+  let orderBy = 'p.product_name ASC, COALESCE(p.description, \'\') ASC';
+  if (rawSearch) {
+    params.push(`%${rawSearch}%`, `${rawSearch}%`);
+    clauses.push(`(
+      p.product_name ILIKE q.term
+      OR COALESCE(p.product_code, '') ILIKE q.term
+      OR COALESCE(p.description, '') ILIKE q.term
+      OR COALESCE(p.colour, '') ILIKE q.term
+      OR COALESCE(p.size, '') ILIKE q.term
+      OR COALESCE(c.category_name, '') ILIKE q.term
+    )`);
+    orderBy = `
+      CASE
+        WHEN p.product_name ILIKE q.prefix THEN 0
+        WHEN p.product_name ILIKE q.term THEN 1
+        WHEN COALESCE(p.description, '') ILIKE q.prefix THEN 2
+        WHEN COALESCE(p.description, '') ILIKE q.term THEN 3
+        WHEN COALESCE(p.product_code, '') ILIKE q.prefix THEN 4
+        WHEN COALESCE(p.product_code, '') ILIKE q.term THEN 5
+        ELSE 6
+      END,
+      COALESCE(p.description, '') ASC,
+      p.product_name ASC`;
   }
   if (filters.categoryId) {
     clauses.push('p.category_id = ?');
     params.push(Number(filters.categoryId));
   }
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+  const searchJoin = rawSearch
+    ? 'CROSS JOIN (SELECT ?::text AS term, ?::text AS prefix) q'
+    : '';
   const { rows } = await query(
     `SELECT
-       p.id, p.product_name, p.product_code, p.colour, p.size, p.category_id,
+       p.id, p.product_name, p.product_code, p.description, p.colour, p.size, p.category_id,
        ROUND(p.selling_price, 2)::float8 AS selling_price,
        c.category_name,
        COALESCE(bs.quantity, 0)::int AS branch_quantity
      FROM products p
      LEFT JOIN categories c ON c.id = p.category_id
      LEFT JOIN branch_stock bs ON bs.product_id = p.id AND bs.branch_id = ?
+     ${searchJoin}
      ${where}
-     ORDER BY p.product_name ASC`,
+     ORDER BY ${orderBy}`,
     params
   );
   return rows;

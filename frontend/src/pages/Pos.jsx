@@ -345,8 +345,8 @@ export default function Pos() {
           </select>
         </div>
         <div className="field field-inline">
-          <label htmlFor="search">Search name or code</label>
-          <input id="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Product name, SKU, or code" />
+          <label htmlFor="search">Search</label>
+          <input id="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, code, description, colour, or size" />
         </div>
         <div className="field field-inline">
           <label htmlFor="category">Category</label>
@@ -369,6 +369,7 @@ export default function Pos() {
               <article key={product.id} className="pos-card">
                 <h3>{product.product_name}</h3>
                 <div className="meta">{product.product_code || 'No code'} · {product.category_name || 'Uncategorised'}</div>
+                {product.description ? <div className="desc">{product.description}</div> : null}
                 <div className="price">{formatNaira(product.selling_price)}</div>
                 <div className={product.branch_quantity <= 0 ? 'stock low' : 'stock'}>
                   In stock: {product.branch_quantity}

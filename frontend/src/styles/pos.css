@@ -84,9 +84,17 @@
   font-size: 1rem;
 }
 
-.pos-card .meta {
+.pos-card .meta,
+.pos-card .desc {
   color: var(--ink-muted);
   font-size: 0.82rem;
+}
+
+.pos-card .desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .pos-card .price {
