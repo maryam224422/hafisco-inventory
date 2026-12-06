@@ -157,7 +157,7 @@ async function movementsReport(req, res, next) {
   try {
     const { rows } = await query(`
       SELECT
-        sm.id, sm.product_id, sm.movement_type, sm.quantity, sm.remarks, sm.created_at,
+        sm.id, sm.product_id, sm.movement_type, sm.quantity, sm.colour, sm.remarks, sm.created_at,
         p.product_name, p.product_code
       FROM stock_movements sm
       JOIN products p ON p.id = sm.product_id
@@ -172,6 +172,7 @@ async function movementsReport(req, res, next) {
         { label: 'SKU', key: 'product_code' },
         { label: 'Type', key: 'movement_type' },
         { label: 'Quantity', key: 'quantity' },
+        { label: 'Colour', key: 'colour' },
         { label: 'Remarks', key: 'remarks' },
         { label: 'DateTime', key: 'created_at' },
       ]);

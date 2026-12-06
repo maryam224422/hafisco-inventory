@@ -8,7 +8,7 @@ export async function downloadInvoicePdf(root, filename, paper) {
   }
   const pages = [...root.querySelectorAll('.inv-sheet')];
   if (!pages.length) throw new Error('Nothing to download');
-  const format = paper === 'voucher' ? [180, 260] : 'a4';
+  const format = paper === 'voucher' ? [148, 210] : 'a4';
   const pdf = new jsPDF({ unit: 'mm', format, compress: true });
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();

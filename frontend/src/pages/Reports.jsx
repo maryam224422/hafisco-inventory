@@ -84,6 +84,7 @@ export default function Reports() {
               { label: 'SKU', key: 'product_code' },
               { label: 'Type', key: 'movement_type' },
               { label: 'Qty', key: 'quantity' },
+              { label: 'Colour', key: 'colour' },
               { label: 'Remarks', key: 'remarks' },
               { label: 'DateTime', key: 'created_at' },
             ]
@@ -152,6 +153,7 @@ export default function Reports() {
                   <th>Product</th>
                   <th>Type</th>
                   <th>Qty</th>
+                  <th>Colour</th>
                   <th>Remarks</th>
                   <th>Date / time</th>
                 </tr>
@@ -159,7 +161,7 @@ export default function Reports() {
               <tbody>
                 {rows.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="empty">
+                    <td colSpan={6} className="empty">
                       Click “Load report” to view data, or switch tabs.
                     </td>
                   </tr>
@@ -169,6 +171,7 @@ export default function Reports() {
                       <td>{r.product_name}</td>
                       <td>{r.movement_type}</td>
                       <td>{r.quantity}</td>
+                      <td>{r.colour || '—'}</td>
                       <td>{r.remarks || '—'}</td>
                       <td>{new Date(r.created_at).toLocaleString()}</td>
                     </tr>

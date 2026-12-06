@@ -72,10 +72,13 @@ CREATE TABLE IF NOT EXISTS stock_movements (
     ON DELETE CASCADE,
   movement_type movement_type NOT NULL,
   quantity INTEGER NOT NULL,
+  colour VARCHAR(100) NULL,
   remarks VARCHAR(500) NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT chk_movements_quantity CHECK (quantity > 0)
 );
+
+ALTER TABLE stock_movements ADD COLUMN IF NOT EXISTS colour VARCHAR(100);
 
 CREATE INDEX IF NOT EXISTS idx_movements_product ON stock_movements (product_id);
 CREATE INDEX IF NOT EXISTS idx_movements_type ON stock_movements (movement_type);

@@ -50,7 +50,7 @@ export default function InvoicePage() {
 
   return (
     <div className="invoice-screen">
-      <style>{`@page { size: ${paper === 'voucher' ? '180mm 260mm' : 'A4'}; margin: 6mm; }`}</style>
+      <style>{`@page { size: ${paper === 'voucher' ? '148mm 210mm' : 'A4'}; margin: 6mm; }`}</style>
       <div className="invoice-toolbar no-print">
         <Link className="btn btn-secondary" to={`/sales/${sale.id}`}>Back to transaction</Link>
         <button type="button" className="btn" onClick={() => window.print()}>Print invoice</button>

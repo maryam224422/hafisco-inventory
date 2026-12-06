@@ -174,6 +174,7 @@ export default function ProductDetail() {
               <tr>
                 <th>Type</th>
                 <th>Qty</th>
+                <th>Colour</th>
                 <th>Remarks</th>
                 <th>Date / time</th>
               </tr>
@@ -181,7 +182,7 @@ export default function ProductDetail() {
             <tbody>
               {movements.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="empty">
+                    <td colSpan={5} className="empty">
                     No movements yet.
                   </td>
                 </tr>
@@ -192,6 +193,7 @@ export default function ProductDetail() {
                       <span className="badge badge-neutral">{m.movement_type}</span>
                     </td>
                     <td>{m.quantity}</td>
+                    <td>{m.colour || '—'}</td>
                     <td>{m.remarks || '—'}</td>
                     <td>{new Date(m.created_at).toLocaleString()}</td>
                   </tr>

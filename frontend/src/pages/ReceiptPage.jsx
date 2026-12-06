@@ -25,7 +25,8 @@ export default function ReceiptPage() {
 
   return (
     <div className="invoice-screen">
-      <div className="invoice-toolbar no-print">
+      <style>{'@page { size: 92mm auto; margin: 4mm; }'}</style>
+      <div className="invoice-toolbar no-print receipt-toolbar">
         <Link className="btn btn-secondary" to={`/sales/${sale.id}`}>Back</Link>
         <button type="button" className="btn" onClick={() => window.print()}>Print receipt</button>
       </div>
@@ -35,28 +36,15 @@ export default function ReceiptPage() {
         <p>Invoice {sale.invoice_number}</p>
         <p>Customer: {sale.customer_name}</p>
         <p>Invoice total: {formatNaira(sale.grand_total)}</p>
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Method</th>
-              <th>Amount</th>
-              <th>Reference</th>
-              <th>Received by</th>
-            </tr>
-          </thead>
-          <tbody>
-            {payments.map((payment) => (
-              <tr key={payment.id}>
-                <td>{new Date(payment.payment_date).toLocaleString()}</td>
-                <td>{payment.payment_method}</td>
-                <td>{formatNaira(payment.amount)}</td>
-                <td>{payment.payment_reference || '—'}</td>
-                <td>{payment.received_by_name || '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        {payments.map((payment) => (
+          <div className="receipt-payment" key={payment.id}>
+            <div><span>Date</span><span>{new Date(payment.payment_date).toLocaleString()}</span></div>
+            <div><span>Method</span><span>{payment.payment_method}</span></div>
+            <div><span>Amount</span><span>{formatNaira(payment.amount)}</span></div>
+            <div><span>Reference</span><span>{payment.payment_reference || '—'}</span></div>
+            <div><span>Received by</span><span>{payment.received_by_name || '—'}</span></div>
+          </div>
+        ))}
         <p>Outstanding balance: {formatNaira(sale.outstanding_balance)}</p>
         <p>Status: {paymentLabel(sale.payment_status, sale.record_status)}</p>
         <p>Thanks for your patronage</p>

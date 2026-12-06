@@ -8,6 +8,7 @@ const emptyForm = {
   branch_id: '',
   movement_type: 'IN',
   quantity: 1,
+  colour: '',
   remarks: '',
 };
 
@@ -66,6 +67,7 @@ export default function Stock() {
         branch_id: Number(form.branch_id),
         movement_type: form.movement_type,
         quantity: Number(form.quantity),
+        colour: form.colour.trim(),
         remarks: form.remarks || null,
       });
       setSuccess('Stock updated successfully.');
@@ -101,7 +103,15 @@ export default function Stock() {
               <select
                 id="product_id"
                 value={form.product_id}
-                onChange={(e) => setForm((f) => ({ ...f, product_id: e.target.value }))}
+                onChange={(e) => {
+                  const productId = e.target.value;
+                  const product = products.find((p) => String(p.id) === productId);
+                  setForm((f) => ({
+                    ...f,
+                    product_id: productId,
+                    colour: product?.colour || '',
+                  }));
+                }}
                 required
               >
                 <option value="">Select a product</option>
@@ -158,6 +168,20 @@ export default function Stock() {
               />
             </div>
             <div className="field span-2">
+              <label htmlFor="colour">Colour *</label>
+              <input
+                id="colour"
+                value={form.colour}
+                onChange={(e) => setForm((f) => ({ ...f, colour: e.target.value }))}
+                placeholder="e.g. Black, Navy, White"
+                maxLength={100}
+                required
+              />
+              <small style={{ color: 'var(--ink-muted)' }}>
+                Record the colour coming in or going out, even when it differs from the product's saved colour.
+              </small>
+            </div>
+            <div className="field span-2">
               <label htmlFor="remarks">Remarks</label>
               <input
                 id="remarks"
@@ -187,6 +211,7 @@ export default function Stock() {
                 <th>Shop</th>
                 <th>Type</th>
                 <th>Qty</th>
+                <th>Colour</th>
                 <th>Remarks</th>
                 <th>Date / time</th>
               </tr>
@@ -194,7 +219,7 @@ export default function Stock() {
             <tbody>
               {movements.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="empty">
+                    <td colSpan={7} className="empty">
                     No movements recorded.
                   </td>
                 </tr>
@@ -214,6 +239,7 @@ export default function Stock() {
                       <span className="badge badge-neutral">{m.movement_type}</span>
                     </td>
                     <td>{m.quantity}</td>
+                    <td>{m.colour || '—'}</td>
                     <td>{m.remarks || '—'}</td>
                     <td>{new Date(m.created_at).toLocaleString()}</td>
                   </tr>

@@ -118,8 +118,13 @@
   flex: 0 0 auto;
 }
 
-.cart-table input[type='number'] {
-  width: 72px;
+.cart-table .cart-qty {
+  width: 4.5rem;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.35rem 0.4rem;
+  background: #fff;
 }
 
 .pay-grid {

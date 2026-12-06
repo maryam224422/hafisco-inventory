@@ -37,7 +37,7 @@ export default function HafiscoInvoice({ sale, paper = 'a4' }) {
   const header = snapshotOf(sale);
   const date = lagosDateParts(sale.sale_date);
   const words = sale.amount_words || {};
-  const rowCount = paper === 'voucher' ? 10 : 12;
+  const rowCount = paper === 'voucher' ? 6 : 8;
   const lines = (sale.items || []).map((item) => ({
     qty: item.quantity,
     description: item.product_code

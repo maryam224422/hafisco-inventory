@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/client';
 import { useAuth } from '../auth/AuthContext';
@@ -15,6 +15,7 @@ export default function Pos() {
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [cart, setCart] = useState([]);
+  const [qtyDraft, setQtyDraft] = useState({});
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
@@ -85,13 +86,10 @@ export default function Pos() {
     return () => clearTimeout(handle);
   }, [customerName]);
 
-  const subtotal = useMemo(
-    () => cart.reduce((sum, item) => sum + item.quantity * Number(item.selling_price), 0),
-    [cart]
-  );
+  const subtotal = cart.reduce((sum, item) => sum + lineQty(item) * Number(item.selling_price), 0);
   const discountValue = user?.role === 'admin' ? Number(discount || 0) : 0;
   const grand = Math.max(0, Math.round((subtotal - (Number.isFinite(discountValue) ? discountValue : 0)) * 100) / 100);
-  const totalQty = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const totalQty = cart.reduce((sum, item) => sum + lineQty(item), 0);
 
   const change = mode === 'cash' && Number(cashReceived) > grand
     ? Math.round((Number(cashReceived) - grand) * 100) / 100
@@ -100,6 +98,7 @@ export default function Pos() {
   function changeBranch(next) {
     if (cart.length && next !== branchId) {
       setCart([]);
+      setQtyDraft({});
       setNotice('Cart cleared because the shop changed. Stock is held separately at each shop.');
     }
     setBranchId(next);
@@ -115,12 +114,19 @@ export default function Pos() {
     setCart((prev) => {
       const existing = prev.find((item) => item.product_id === product.id);
       if (existing) {
-        if (existing.quantity + 1 > product.branch_quantity) {
+        const current = lineQty(existing);
+        if (current + 1 > product.branch_quantity) {
           setError(`Only ${product.branch_quantity} of ${product.product_name} are available.`);
           return prev;
         }
+        setQtyDraft((draft) => {
+          if (draft[product.id] === undefined) return draft;
+          const next = { ...draft };
+          delete next[product.id];
+          return next;
+        });
         return prev.map((item) => (
-          item.product_id === product.id ? { ...item, quantity: item.quantity + 1, branch_quantity: product.branch_quantity } : item
+          item.product_id === product.id ? { ...item, quantity: current + 1, branch_quantity: product.branch_quantity } : item
         ));
       }
       return [...prev, {
@@ -134,18 +140,64 @@ export default function Pos() {
     });
   }
 
-  function setQty(productId, raw) {
+  function lineQty(item) {
+    const raw = qtyDraft[item.product_id];
+    if (raw === undefined || raw === '') return item.quantity;
     const quantity = Number(raw);
-    setCart((prev) => prev.flatMap((item) => {
-      if (item.product_id !== productId) return [item];
-      if (!Number.isInteger(quantity) || quantity < 1) return [item];
-      if (quantity > item.branch_quantity) {
-        setError(`Only ${item.branch_quantity} of ${item.product_name} are available.`);
-        return [{ ...item, quantity: item.branch_quantity }];
+    if (!Number.isInteger(quantity) || quantity < 1) return item.quantity;
+    return Math.min(quantity, item.branch_quantity);
+  }
+
+  function onQtyInput(productId, raw) {
+    if (raw !== '' && !/^\d+$/.test(raw)) return;
+    setQtyDraft((prev) => ({ ...prev, [productId]: raw }));
+  }
+
+  function commitQty(item) {
+    const raw = qtyDraft[item.product_id];
+    setQtyDraft((prev) => {
+      if (prev[item.product_id] === undefined) return prev;
+      const next = { ...prev };
+      delete next[item.product_id];
+      return next;
+    });
+    if (raw === undefined) return item.quantity;
+    const quantity = Number(raw);
+    if (raw === '' || !Number.isInteger(quantity) || quantity < 1) {
+      setError(`Enter a whole quantity of at least 1 for ${item.product_name}.`);
+      return item.quantity;
+    }
+    if (quantity > item.branch_quantity) {
+      setError(`Only ${item.branch_quantity} of ${item.product_name} are available.`);
+      setCart((prev) => prev.map((row) => (
+        row.product_id === item.product_id ? { ...row, quantity: item.branch_quantity } : row
+      )));
+      return item.branch_quantity;
+    }
+    setError('');
+    setCart((prev) => prev.map((row) => (
+      row.product_id === item.product_id ? { ...row, quantity } : row
+    )));
+    return quantity;
+  }
+
+  function cartWithCommittedQty() {
+    const messages = [];
+    const next = cart.map((item) => {
+      const raw = qtyDraft[item.product_id];
+      if (raw === undefined) return item;
+      const quantity = Number(raw);
+      if (raw === '' || !Number.isInteger(quantity) || quantity < 1) {
+        messages.push(`Enter a whole quantity of at least 1 for ${item.product_name}.`);
+        return item;
       }
-      setError('');
-      return [{ ...item, quantity }];
-    }));
+      if (quantity > item.branch_quantity) {
+        messages.push(`Only ${item.branch_quantity} of ${item.product_name} are available.`);
+        return { ...item, quantity: item.branch_quantity };
+      }
+      return { ...item, quantity };
+    });
+    return { next, messages };
   }
 
   function payments() {
@@ -168,7 +220,12 @@ export default function Pos() {
   }
 
   async function completeSale() {
-    if (!cart.length) {
+    const committed = cartWithCommittedQty();
+    if (committed.messages.length) {
+      setError(committed.messages[0]);
+      return;
+    }
+    if (!committed.next.length) {
       setError('Add at least one product.');
       return;
     }
@@ -183,7 +240,7 @@ export default function Pos() {
       const res = await api.post('/sales/checkout', {
         idempotency_key: idempotencyRef.current,
         branch_id: Number(branchId),
-        items: cart.map((item) => ({ product_id: item.product_id, quantity: item.quantity })),
+        items: committed.next.map((item) => ({ product_id: item.product_id, quantity: item.quantity })),
         customer_id: customerId,
         customer_name: customerName,
         customer_phone: customerPhone,
@@ -195,6 +252,7 @@ export default function Pos() {
       idempotencyRef.current = '';
       setCompleted(res.data.sale);
       setCart([]);
+      setQtyDraft({});
       setMode('cash');
       setCashReceived('');
       setTransferAmount('');
@@ -334,7 +392,7 @@ export default function Pos() {
           <div className="panel">
             <div className="panel-header">
               <h2>Cart</h2>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCart([])} disabled={!cart.length}>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setCart([]); setQtyDraft({}); }} disabled={!cart.length}>
                 Clear cart
               </button>
             </div>
@@ -360,17 +418,34 @@ export default function Pos() {
                       </td>
                       <td>
                         <input
-                          type="number"
+                          className="cart-qty"
+                          type="text"
+                          inputMode="numeric"
+                          aria-label={`Quantity for ${item.product_name}`}
                           min="1"
                           max={item.branch_quantity}
-                          value={item.quantity}
-                          onChange={(e) => setQty(item.product_id, e.target.value)}
+                          value={qtyDraft[item.product_id] ?? item.quantity}
+                          onChange={(e) => onQtyInput(item.product_id, e.target.value)}
+                          onBlur={() => commitQty(item)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              e.currentTarget.blur();
+                            }
+                          }}
                         />
                       </td>
                       <td>{formatNaira(item.selling_price)}</td>
-                      <td>{formatNaira(item.quantity * item.selling_price)}</td>
+                      <td>{formatNaira(lineQty(item) * item.selling_price)}</td>
                       <td>
-                        <button type="button" className="btn btn-danger btn-sm" onClick={() => setCart((prev) => prev.filter((row) => row.product_id !== item.product_id))}>
+                        <button type="button" className="btn btn-danger btn-sm" onClick={() => {
+                          setQtyDraft((prev) => {
+                            const next = { ...prev };
+                            delete next[item.product_id];
+                            return next;
+                          });
+                          setCart((prev) => prev.filter((row) => row.product_id !== item.product_id));
+                        }}>
                           Remove
                         </button>
                       </td>

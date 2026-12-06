@@ -23,7 +23,7 @@ async function listMovements(req, res, next) {
 
     const { rows } = await query(
       `SELECT
-         sm.id, sm.product_id, sm.movement_type, sm.quantity, sm.remarks, sm.created_at,
+         sm.id, sm.product_id, sm.movement_type, sm.quantity, sm.colour, sm.remarks, sm.created_at,
          sm.branch_id, sm.reference_number, sm.sale_id,
          b.shop_label,
          p.product_name, p.product_code
@@ -43,9 +43,10 @@ async function listMovements(req, res, next) {
 
 async function createMovement(req, res, next) {
   try {
-    const { product_id, movement_type, quantity, remarks } = req.body;
+    const { product_id, movement_type, quantity, remarks, colour } = req.body;
     const type = String(movement_type).toUpperCase();
     const qty = Number(quantity);
+    const movementColour = String(colour || '').trim();
     const requestedBranch = req.body.branch_id ? Number(req.body.branch_id) : null;
 
     const movement = await withTransaction(async (tx) => {
@@ -121,15 +122,15 @@ async function createMovement(req, res, next) {
 
       const inserted = await tx(
         `INSERT INTO stock_movements
-           (product_id, branch_id, movement_type, quantity, remarks, created_by)
-         VALUES (?, ?, ?, ?, ?, ?)
+           (product_id, branch_id, movement_type, quantity, colour, remarks, created_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
          RETURNING id`,
-        [product_id, branchId, type, movementQty, movementRemarks, req.user?.id || null]
+        [product_id, branchId, type, movementQty, movementColour, movementRemarks, req.user?.id || null]
       );
 
       const full = await tx(
         `SELECT
-           sm.id, sm.product_id, sm.movement_type, sm.quantity, sm.remarks, sm.created_at,
+           sm.id, sm.product_id, sm.movement_type, sm.quantity, sm.colour, sm.remarks, sm.created_at,
            sm.branch_id, b.shop_label,
            p.product_name, p.product_code, p.quantity AS product_quantity, p.minimum_stock_level
          FROM stock_movements sm

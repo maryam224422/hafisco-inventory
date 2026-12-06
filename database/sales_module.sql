@@ -244,6 +244,7 @@ ALTER TABLE stock_movements ADD COLUMN IF NOT EXISTS branch_id INTEGER;
 ALTER TABLE stock_movements ADD COLUMN IF NOT EXISTS reference_number VARCHAR(40);
 ALTER TABLE stock_movements ADD COLUMN IF NOT EXISTS sale_id INTEGER;
 ALTER TABLE stock_movements ADD COLUMN IF NOT EXISTS created_by INTEGER;
+ALTER TABLE stock_movements ADD COLUMN IF NOT EXISTS colour VARCHAR(100);
 
 DO $$
 BEGIN

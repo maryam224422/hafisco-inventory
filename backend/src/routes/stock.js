@@ -28,6 +28,12 @@ router.post(
         }
         return true;
       }),
+    body('colour')
+      .trim()
+      .notEmpty()
+      .withMessage('Colour is required')
+      .isLength({ max: 100 })
+      .withMessage('Colour must be at most 100 characters'),
     body('remarks')
       .optional({ nullable: true })
       .isLength({ max: 500 })
