@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../api/client';
+import ProductSearchSelect from '../components/ProductSearchSelect';
 import { formatNaira } from '../utils/currency';
 
 const emptyForm = {
@@ -92,35 +93,27 @@ export default function Stock() {
       {error ? <div className="alert alert-error">{error}</div> : null}
       {success ? <div className="alert alert-success">{success}</div> : null}
 
-      <div className="panel" style={{ marginBottom: '1.25rem' }}>
+      <div className="panel panel-overflow" style={{ marginBottom: '1.25rem' }}>
         <div className="panel-header">
           <h2>Record movement</h2>
         </div>
         <form onSubmit={submit} className="modal-body">
           <div className="form-grid">
-            <div className="field span-2">
+            <div className="field span-2 product-search-field">
               <label htmlFor="product_id">Product *</label>
-              <select
+              <ProductSearchSelect
                 id="product_id"
+                products={products}
                 value={form.product_id}
-                onChange={(e) => {
-                  const productId = e.target.value;
-                  const product = products.find((p) => String(p.id) === productId);
+                required
+                onSelect={(product) => {
                   setForm((f) => ({
                     ...f,
-                    product_id: productId,
+                    product_id: product ? String(product.id) : '',
                     colour: product?.colour || '',
                   }));
                 }}
-                required
-              >
-                <option value="">Select a product</option>
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.product_name} (qty: {p.quantity})
-                  </option>
-                ))}
-              </select>
+              />
               {selected ? (
                 <small style={{ color: 'var(--ink-muted)' }}>
                   Current quantity: {selected.quantity} · Min level: {selected.minimum_stock_level} ·{' '}
