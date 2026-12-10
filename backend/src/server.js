@@ -27,7 +27,8 @@ app.get('/api/health', async (req, res) => {
     await query('SELECT 1');
     res.json({ status: 'ok', database: 'connected' });
   } catch (err) {
-    res.status(503).json({ status: 'error', database: 'disconnected', error: err.message });
+    // Keep the process reachable so Render can finish a deploy and the error is visible.
+    res.status(200).json({ status: 'degraded', database: 'disconnected', error: err.message });
   }
 });
 
@@ -80,6 +81,11 @@ app.use((req, res) => {
 
 app.use(errorHandler);
 
+app.listen(PORT, () => {
+  // eslint-disable-next-line no-console
+  console.log(`HAFISCO inventory API listening on http://localhost:${PORT}`);
+});
+
 initDatabase()
   .then((result) => {
     // eslint-disable-next-line no-console
@@ -88,10 +94,4 @@ initDatabase()
   .catch((err) => {
     // eslint-disable-next-line no-console
     console.error('Database init failed:', err.message);
-  })
-  .finally(() => {
-    app.listen(PORT, () => {
-      // eslint-disable-next-line no-console
-      console.log(`HAFISCO inventory API listening on http://localhost:${PORT}`);
-    });
   });

@@ -28,9 +28,9 @@ services:
         fromDatabase:
           name: hafisco-db
           property: connectionString
-      # Internal Render DB usually does not need SSL
+      # Render Postgres requires TLS. The client skips certificate verification.
       - key: DB_SSL
-        value: "false"
+        value: "true"
       # Used for GET /api/setup/init-db?key=... when Shell is unavailable
       - key: SETUP_SECRET
         generateValue: true

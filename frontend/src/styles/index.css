@@ -403,6 +403,121 @@ th.num {
   flex: 1;
 }
 
+.panel-overflow {
+  overflow: visible;
+  position: relative;
+  z-index: 3;
+}
+
+.product-search-field {
+  position: relative;
+  z-index: 4;
+}
+
+.product-search {
+  position: relative;
+}
+
+.product-search-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.product-search-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 0.35rem);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  max-height: min(22rem, 55vh);
+  overflow-y: auto;
+  padding: 0.4rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 16px 36px rgba(16, 36, 31, 0.14);
+  -webkit-overflow-scrolling: touch;
+}
+
+.product-search-option {
+  width: 100%;
+  display: grid;
+  gap: 0.28rem;
+  padding: 0.7rem 0.75rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.product-search-option.is-active,
+.product-search-option:hover {
+  background: var(--bg-elevated);
+}
+
+.product-search-option[aria-selected='true'] {
+  background: var(--accent-soft);
+}
+
+.product-search-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 0.15rem 0.65rem;
+}
+
+.product-search-name {
+  flex: 0 1 auto;
+  color: var(--ink);
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.product-search-category {
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.product-search-desc {
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  max-width: 40rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.product-search-desc.is-empty {
+  font-style: italic;
+}
+
+.product-search-mark {
+  background: var(--warn-bg);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 0.08em;
+}
+
+.product-search-empty {
+  padding: 0.95rem 0.75rem;
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
 .table-wrap {
   overflow-x: auto;
 }
@@ -677,5 +792,17 @@ tr:last-child td {
 
   .form-grid .span-2 {
     grid-column: span 1;
+  }
+
+  .product-search-option {
+    padding: 0.8rem 0.75rem;
+  }
+
+  .product-search-menu {
+    max-height: min(18rem, 50vh);
+  }
+
+  .product-search-name {
+    font-size: 1rem;
   }
 }

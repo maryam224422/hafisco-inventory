@@ -2,21 +2,28 @@ const { Pool } = require('pg');
 require('dotenv').config();
 
 function shouldUseSsl(connectionString) {
+  if (!connectionString) return process.env.DB_SSL === 'true';
+  // Render Postgres rejects unencrypted sessions, including when DB_SSL was set false.
+  if (/render\.com|sslmode=require/i.test(connectionString)) return true;
   if (process.env.DB_SSL === 'true') return true;
   if (process.env.DB_SSL === 'false') return false;
-  if (connectionString && /sslmode=require/i.test(connectionString)) return true;
-  // External Render hostnames typically require TLS
-  if (connectionString && /\.render\.com/i.test(connectionString)) return true;
   return false;
+}
+
+function stripSslMode(connectionString) {
+  return connectionString
+    .replace(/([?&])sslmode=[^&]*&?/gi, '$1')
+    .replace(/[?&]$/, '');
 }
 
 function buildPoolConfig() {
   if (process.env.DATABASE_URL) {
     const useSsl = shouldUseSsl(process.env.DATABASE_URL);
     return {
-      connectionString: process.env.DATABASE_URL,
+      connectionString: useSsl ? stripSslMode(process.env.DATABASE_URL) : process.env.DATABASE_URL,
       ssl: useSsl ? { rejectUnauthorized: false } : undefined,
       max: 10,
+      connectionTimeoutMillis: 10000,
     };
   }
 
@@ -28,6 +35,7 @@ function buildPoolConfig() {
     database: process.env.DB_NAME,
     ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
     max: 10,
+    connectionTimeoutMillis: 10000,
   };
 }
 
