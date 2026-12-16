@@ -1,0 +1,75 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function role() {
+      return request.auth.token.role;
+    }
+    function isStaff() {
+      return signedIn() && role() in ['admin', 'manager', 'cashier'];
+    }
+    function isEditor() {
+      return signedIn() && role() in ['admin', 'manager'];
+    }
+    function isAdmin() {
+      return signedIn() && role() == 'admin';
+    }
+
+    match /settings/import {
+      allow read, write: if false;
+    }
+    match /settings/{id} {
+      allow read: if isStaff() && id != 'import';
+      allow write: if id != 'import' && (isAdmin() || (isStaff() && id in ['invoiceCounter', 'counters']));
+    }
+    match /users/{id} {
+      allow read: if signedIn() && request.auth.uid == id;
+      allow write: if false;
+    }
+    match /categories/{id} {
+      allow read: if isStaff();
+      allow write: if isEditor();
+    }
+    match /products/{id} {
+      allow read: if isStaff();
+      allow create, delete: if isEditor();
+      allow update: if isEditor() || (
+        role() == 'cashier'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quantity', 'updated_at'])
+        && request.resource.data.quantity >= 0
+        && request.resource.data.quantity <= resource.data.quantity
+      );
+    }
+    match /branchStock/{id} {
+      allow read: if isStaff();
+      allow create: if isEditor();
+      allow delete: if isEditor();
+      allow update: if isEditor() || (
+        role() == 'cashier'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quantity', 'updated_at'])
+        && request.resource.data.quantity >= 0
+        && request.resource.data.quantity <= resource.data.quantity
+      );
+    }
+    match /stockMovements/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff();
+      allow update, delete: if isEditor();
+    }
+    match /branches/{id} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+    match /customers/{id} {
+      allow read, create, update: if isStaff();
+      allow delete: if isEditor();
+    }
+    match /sales/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff() && request.resource.data.discount == 0 || isAdmin();
+      allow update: if isStaff();
+    }
+  }
+}
